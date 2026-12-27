@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: edge-service
+
+server:
+  port: 4000
+
+spring.cloud.gateway.server.webflux:
+  httpclient:
+    connect-timeout: 2000 # Global connect timeout (ms) for all routes
+    response-timeout: 5s # Global response timeout for fast REST routes (catalog, order)
+  routes:
+    - id: catalog-route
+      uri: ${CATALOG_SERVICE_URL:http://localhost:4001}/books
+      predicates:
+        - Path=/books/{*ISBN}
+    - id: order-route
+      uri: ${ORDER_SERVICE_URL:http://localhost:4002}/orders
+      predicates:
+        - Path=/orders/**
+    - id: agent-route
+      uri: ${AGENT_SERVICE_URL:http://localhost:4004}
+      predicates:
+        - Path=/api/books/assistant/**
+      metadata:
+        # Overrides global timeout for LLM + MCP tool calls (values MUST be in milliseconds)
+        connect-timeout: 5000 # Optional: 5s connect timeout
+        response-timeout: 300000 # 5 minutes (300,000 ms)
+
+spring.http:
+  clients:
+    # Global defaults for all HTTP service client groups
+    connect-timeout: 2s
+    read-timeout: 5s
+  serviceclient:
+    catalog-service:
+      base-url: ${CATALOG_SERVICE_URL:http://127.0.0.1:4001}
+      connect-timeout: 2s
+      read-timeout: 2s
+    order-service:
+      base-url: ${ORDER_SERVICE_URL:http://127.0.0.1:4002}
+      connect-timeout: 2s
+      read-timeout: 3s
+
+spring.data:
+  redis:
+    host: localhost
+    port: 6379
+    connect-timeout: 2s
+    timeout: 3s
+
+management.endpoints:
+  web:
+    exposure:
+      include: health
+management.endpoint:
+  health:
+    show-details: always
+    show-components: always
+    probes:
+      enabled: true
+    group:
+      readiness:
+        include: readinessState, redis
+
+#OBSERVABILITY
+spring.reactor.context-propagation: auto  # trace ID across the reactive thread boundaries of Netty, you must enable automatic context propagation
+management.tracing.sampling.probability: 1.0
+
+management.opentelemetry:
+  logging:
+    export:
+      otlp:
+        endpoint: http://localhost:4318/v1/logs
+  tracing:
+    export:
+      otlp:
+        endpoint: http://localhost:4318/v1/traces
+
+management.otlp:
+  metrics:
+    export:
+      url: http://localhost:4318/v1/metrics
+
+logging.level:
+  com.bookshop.edge: DEBUG
+
+logging.pattern:
+  console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr([%15.15t]){faint} %clr(%-30.30logger{29}){cyan} %clr(:){faint} %m %clr(%kvp){yellow}%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"

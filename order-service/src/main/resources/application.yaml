@@ -1,0 +1,114 @@
+spring:
+  application:
+    name: order-service
+
+server:
+  port: 4002
+
+spring.threads:
+  virtual:
+    enabled: true
+
+spring.task:
+  scheduling:
+    thread-name-prefix: order-sched-
+
+spring.jackson:
+  deserialization:
+    fail-on-null-for-primitives: false
+
+spring.ai:
+  mcp.server:
+    name: order-mcp-server
+    version: 1.0.0
+    protocol: MODERN # no session state maintained with mcp clients, each request is independent, suited for stateless services
+    type: sync
+    instructions: "This stateless server provides you with the ability to manage orders"
+    annotation-scanner:
+      enabled: true
+
+spring.datasource:
+  username: user
+  password: secret
+  url: jdbc:postgresql://localhost:5432/polardb_order
+
+spring.flyway:
+  baseline-on-migrate: true
+
+services:
+  catalog:
+    base-url: ${BOOK_CATALOG_SERVICE_URL:http://localhost:4001}
+
+#spring.http.clients:
+#  connect-timeout: 2s
+#  read-timeout: 3s
+
+spring.cloud.function:
+  definition: orderDispatchedEventConsumer
+spring.kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+
+spring.cloud.stream:
+  bindings:
+    orderDispatchedEventConsumer-in-0:
+      destination: orders.dispatched.v1
+      group: ${spring.application.name}
+      content-type: application/json
+      consumer:
+        max-attempts: 3
+        back-off-initial-interval: 1000
+        back-off-max-interval: 10000
+        back-off-multiplier: 2
+  kafka:
+    binder:
+      brokers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    bindings:
+      orderDispatchedEventConsumer-in-0:
+        consumer:
+          enable-dlq: true
+          dlq-name: orders.dispatched.v1.order-service.dlq
+
+management.endpoints:
+  web:
+    exposure:
+      include: health, flyway, outbox-cleanup
+management.endpoint:
+  health:
+    show-components: always
+    show-details: always
+    probes:
+      enabled: true
+
+app:
+  outbox:
+    cleanup:
+      enabled: true
+      cron: "0 15 */1 * * *"
+      retention: 24h
+      batch-size: 500
+      connector-status-url: ${CONNECTOR_STATUS_URL:http://localhost:8083/connectors/order-outbox-connector/status}
+
+#OBSERVABILITY
+management.tracing.sampling.probability: 1.0
+
+management.opentelemetry:
+  logging:
+    export:
+      otlp:
+        endpoint: http://localhost:4318/v1/logs
+  tracing:
+    export:
+      otlp:
+        endpoint: http://localhost:4318/v1/traces
+
+management.otlp:
+  metrics:
+    export:
+      url: http://localhost:4318/v1/metrics
+
+logging.level:
+  com.bookshop.order: DEBUG
+  org.springframework.ai: DEBUG
+  org.springframework.jdbc: DEBUG
+logging.pattern:
+  console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr([%15.15t]){faint} %clr(%-30.30logger{29}){cyan} %clr(:){faint} %m %clr(%kvp){yellow}%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"

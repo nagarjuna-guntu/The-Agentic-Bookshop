@@ -1,0 +1,75 @@
+spring:
+  application:
+    name: dispatch-service
+
+server:
+  port: 4003
+
+spring.cloud.function:
+  definition: dispatchOrder
+
+spring.kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+
+spring.cloud.stream:
+  bindings:
+    dispatchOrder-in-0:
+      destination: orders.accepted.v1
+      group: ${spring.application.name}
+      content-type: application/json
+      consumer:
+        max-attempts: 3
+        back-off-initial-interval: 1000
+        back-off-max-interval: 10000
+        back-off-multiplier: 2
+    dispatchOrder-out-0:
+      destination: orders.dispatched.v1
+      content-type: application/json
+  kafka:
+    binder:
+      brokers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+      producer-properties:
+        key.serializer: org.apache.kafka.common.serialization.StringSerializer
+      transaction:
+        transaction-id-prefix: ${KAFKA_TRANSACTION_ID_PREFIX:dispatch-service-local-}
+    bindings:
+      dispatchOrder-in-0:
+        consumer:
+          enable-dlq: true
+          dlq-name: orders.accepted.v1.dispatch-service.dlq
+
+management.endpoints:
+  web:
+    exposure:
+      include: health
+management.endpoint:
+  health:
+    show-details: always
+    show-components: always
+    probes:
+      enabled: true
+management.health:
+  binders:
+    enabled: true
+
+#OBSERVABILITY
+management.tracing.sampling.probability: 1.0
+
+management.opentelemetry:
+  logging:
+    export:
+      otlp:
+        endpoint: http://localhost:4318/v1/logs
+  tracing:
+    export:
+      otlp:
+        endpoint: http://localhost:4318/v1/traces
+management.otlp:
+  metrics:
+    export:
+      url: http://localhost:4318/v1/metrics
+
+logging.level:
+  com.bookshop.dispatch: DEBUG
+logging.pattern:
+  console: "%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr([%15.15t]){faint} %clr(%-30.30logger{29}){cyan} %clr(:){faint} %m %clr(%kvp){yellow}%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"

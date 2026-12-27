@@ -1,0 +1,244 @@
+services:
+  edge-service:
+    image: 'edge-service'
+    container_name: 'edge-service'
+    profiles: ["apps"]
+    ports:
+      - '4000:4000'
+    depends_on:
+      - 'polar-redis'
+      - 'grafana-lgtm'
+    environment:
+      - 'CATALOG_SERVICE_URL=http://catalog-service:4001'
+      - 'ORDER_SERVICE_URL=http://order-service:4002'
+      - 'AGENT_SERVICE_URL=http://agent-service:4004'
+      - 'SPRING_DATA_REDIS_HOST=polar-redis'
+      - 'MANAGEMENT_OPENTELEMETRY_LOGGING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/logs'
+      - 'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/traces'
+      - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://grafana-lgtm:4318/v1/metrics'
+  catalog-service:
+    image: 'catalog-service'
+    container_name: 'catalog-service'
+    profiles: ["apps"]
+    ports:
+      - '4001:4001'
+    depends_on:
+      - 'polar-postgres'
+      - 'polar-redis'
+      - 'grafana-lgtm'
+      - 'polar-kafka'
+    environment:
+      - 'SPRING_DATASOURCE_URL=jdbc:postgresql://polar-postgres:5432/polardb_catalog'
+      - 'SPRING_DATA_REDIS_HOST=polar-redis'
+      - 'KAFKA_BOOTSTRAP_SERVERS=polar-kafka:9092'
+      - 'SPRING_PROFILES_ACTIVE=testdata'
+      - 'MANAGEMENT_OPENTELEMETRY_LOGGING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/logs'
+      - 'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/traces'
+      - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://grafana-lgtm:4318/v1/metrics'
+  order-service:
+    image: 'order-service'
+    container_name: 'order-service'
+    profiles: ["apps"]
+    ports:
+      - '4002:4002'
+    depends_on:
+      - 'polar-postgres'
+      - 'polar-kafka'
+    environment:
+      - 'SPRING_DATASOURCE_URL=jdbc:postgresql://polar-postgres:5432/polardb_order'
+      - 'BOOK_CATALOG_SERVICE_URI=http://catalog-service:4001'
+      - 'KAFKA_BOOTSTRAP_SERVERS=polar-kafka:9092'
+      - 'MANAGEMENT_OPENTELEMETRY_LOGGING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/logs'
+      - 'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/traces'
+      - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://grafana-lgtm:4318/v1/metrics'
+  dispatch-service:
+    image: 'dispatch-service'
+    container_name: 'book-dispatch-service'
+    profiles: ["apps"]
+    ports:
+      - '4003:4003'
+    depends_on:
+      - 'polar-kafka'
+    environment:
+      - 'KAFKA_BOOTSTRAP_SERVERS=polar-kafka:9092'
+      - 'MANAGEMENT_OPENTELEMETRY_LOGGING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/logs'
+      - 'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/traces'
+      - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://grafana-lgtm:4318/v1/metrics'
+
+  # agent-service:
+  #   image: 'agent-service'
+  #   container_name: 'agent-service'
+  #   profiles: ["apps"]
+  #   ports:
+  #     - '4004:4004'
+  #   depends_on:
+  #     - 'order-service'
+  #     - 'catalog-service'
+  #   environment:
+  #     - 'MANAGEMENT_OPENTELEMETRY_LOGGING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/logs'
+  #     - 'MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://grafana-lgtm:4318/v1/traces'
+  #     - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://grafana-lgtm:4318/v1/metrics'
+
+  polar-postgres:
+    image: 'pgvector/pgvector:pg17'
+    container_name: 'polar-postgres'
+    environment:
+      - 'POSTGRES_PASSWORD=secret'
+      - 'POSTGRES_USER=user'
+      - 'POSTGRES_DB=postgres' # Default DB needed for the script to start
+    volumes:
+      - ./postgresql/init.sh:/docker-entrypoint-initdb.d/init.sh
+    ports:
+      - '5432:5432'
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=8
+      - -c
+      - max_wal_senders=8
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U user -d polardb_catalog" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  polar-redis:
+    image: 'redis:8.4.0'
+    container_name: 'polar-redis'
+    ports:
+      - '6379:6379'
+
+  polar-redisinsight:
+    image: 'redis/redisinsight:latest'
+    container_name: 'polar-redisinsight'
+    ports:
+      - '5540:5540'
+    environment:
+      RI_ACCEPT_TERMS_AND_CONDITIONS: "true"
+      RI_REDIS_HOST: polar-redis
+      RI_REDIS_PORT: "6379"
+      RI_REDIS_ALIAS: Polar Redis
+    volumes:
+      - polar-redisinsight-data:/data
+    depends_on:
+      - 'polar-redis'
+    restart: unless-stopped
+
+  grafana-lgtm:
+    image: 'grafana/otel-lgtm:latest'
+    container_name: 'grafana-lgtm'
+    ports:
+      - '3000:3000'
+      - '4317:4317'
+      - '4318:4318'
+
+  # CloudBeaver DB Viewer Service (replaces polar-dbgate)
+  polar-cloudbeaver:
+    image: 'dbeaver/cloudbeaver:latest'
+    container_name: 'polar-cloudbeaver'
+    ports:
+      - '8085:8978'
+    environment:
+      - 'JAVA_OPTS=-Xms256m -Xmx512m'
+    volumes:
+      - polar-cloudbeaver-data:/opt/cloudbeaver/workspace
+    depends_on:
+      polar-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  polar-kafka:
+    image: 'apache/kafka:4.4.0'
+    container_name: 'polar-kafka'
+    hostname: 'polar-kafka'
+    ports:
+      - '29092:29092'
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://polar-kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@polar-kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - polar-kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1" ]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  debezium-connect:
+    image: 'quay.io/debezium/connect:3.8'
+    container_name: 'debezium-connect'
+    ports:
+      - '8083:8083'
+    depends_on:
+      polar-kafka:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: polar-kafka:9092
+      GROUP_ID: connect-cluster
+      CONFIG_STORAGE_TOPIC: connect-configs
+      OFFSET_STORAGE_TOPIC: connect-offsets
+      STATUS_STORAGE_TOPIC: connect-status
+      CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      STATUS_STORAGE_REPLICATION_FACTOR: "1"
+    restart: unless-stopped
+
+  # Run explicitly after the application migrations have created both outbox tables.
+  debezium-init:
+    image: 'curlimages/curl:8.24.0'
+    profiles: [ "cdc-init" ]
+    entrypoint: [ "/bin/sh", "/scripts/init-connectors.sh" ]
+    environment:
+      CONNECT_URL: http://debezium-connect:8083
+      MAX_ATTEMPTS: "30"
+      RETRY_DELAY_SECONDS: "2"
+    depends_on:
+      polar-postgres:
+        condition: service_healthy
+      polar-kafka:
+        condition: service_healthy
+      debezium-connect:
+        condition: service_started
+    volumes:
+      - ./debezium/scripts/init-connectors.sh:/scripts/init-connectors.sh:ro
+      - ./debezium/connectors/catalog-outbox.json:/connectors/catalog-outbox.json:ro
+      - ./debezium/connectors/order-outbox.json:/connectors/order-outbox.json:ro
+    restart: "no"
+
+  kafka-ui:
+    image: 'ghcr.io/kafbat/kafka-ui:latest'
+    container_name: 'kafka-ui'
+    ports:
+      - '8090:8080'
+    depends_on:
+      polar-kafka:
+        condition: service_healthy
+      debezium-connect:
+        condition: service_started
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: polar-kafka:9092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://debezium-connect:8083
+
+volumes:
+  polar-kafka-data:
+  polar-cloudbeaver-data:
+  polar-redisinsight-data:

@@ -1,0 +1,3 @@
+ALTER TABLE outbox_event
+    ADD COLUMN IF NOT EXISTS traceparent VARCHAR(128),
+    ADD COLUMN IF NOT EXISTS source_service VARCHAR(100);
