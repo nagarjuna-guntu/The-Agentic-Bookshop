@@ -17,7 +17,7 @@ public class OutboxCleanupScheduler {
     @Scheduled(cron = "${app.outbox.cleanup.cron}")
     public void cleanup() {
         try {
-            cleanupService.execute(SchedulePolicy.ENABLED_CLEANUP);
+            var _ = cleanupService.execute(SchedulePolicy.ENABLED_CLEANUP);
         } catch (InvocationRejectedException exception) {
             log.debug("Scheduled outbox cleanup skipped: another execution is already in progress");
         }

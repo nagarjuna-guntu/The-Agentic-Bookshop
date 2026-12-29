@@ -104,6 +104,25 @@ services:
       timeout: 5s
       retries: 20
 
+  polar-dbgate:
+    image: 'dbgate/dbgate:latest'
+    container_name: 'polar-dbgate'
+    ports:
+      - '8085:3000'
+    environment:
+      CONNECTIONS: pg
+      LABEL_pg: Polar PgVector
+      SERVER_pg: polar-postgres
+      USER_pg: user
+      PASSWORD_pg: secret
+      PORT_pg: 5432
+      ENGINE_pg: postgres@dbgate-plugin-postgres
+      USE_SEPARATE_SCHEMAS_pg: "1"
+    depends_on:
+      polar-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   polar-redis:
     image: 'redis:8.4.0'
     container_name: 'polar-redis'
@@ -133,21 +152,6 @@ services:
       - '3000:3000'
       - '4317:4317'
       - '4318:4318'
-
-  # CloudBeaver DB Viewer Service (replaces polar-dbgate)
-  polar-cloudbeaver:
-    image: 'dbeaver/cloudbeaver:latest'
-    container_name: 'polar-cloudbeaver'
-    ports:
-      - '8085:8978'
-    environment:
-      - 'JAVA_OPTS=-Xms256m -Xmx512m'
-    volumes:
-      - polar-cloudbeaver-data:/opt/cloudbeaver/workspace
-    depends_on:
-      polar-postgres:
-        condition: service_healthy
-    restart: unless-stopped
 
   polar-kafka:
     image: 'apache/kafka:4.4.0'
@@ -203,6 +207,7 @@ services:
   # Run explicitly after the application migrations have created both outbox tables.
   debezium-init:
     image: 'curlimages/curl:8.24.0'
+    container_name: 'debezium-init'
     profiles: [ "cdc-init" ]
     entrypoint: [ "/bin/sh", "/scripts/init-connectors.sh" ]
     environment:
@@ -240,5 +245,4 @@ services:
 
 volumes:
   polar-kafka-data:
-  polar-cloudbeaver-data:
   polar-redisinsight-data:

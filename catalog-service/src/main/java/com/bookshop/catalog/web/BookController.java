@@ -38,7 +38,7 @@ public class BookController {
     @GetMapping("{ISBN}")
     public BookResponse getByIsbn(
             @PathVariable @Pattern(regexp = "^([0-9]{10}|[0-9]{13})$", message = "Invalid ISBN") String ISBN) {
-        log.info("Fetching the book by ISBN {}..", ISBN);
+        log.info("Fetching the book by ISBN {}", ISBN);
         return bookService.viewBookDetails(ISBN);
     }
 

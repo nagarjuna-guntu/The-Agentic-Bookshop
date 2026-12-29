@@ -5,12 +5,15 @@ import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.resilience.annotation.ConcurrencyLimit;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 
 @Service
 @Slf4j
@@ -40,6 +43,11 @@ public class OutboxCleanupService {
 
     @ConcurrencyLimit(limit = 1, policy = ConcurrencyLimit.ThrottlePolicy.REJECT)
     public CleanupStatus execute(SchedulePolicy schedulePolicy) {
+        return execute(schedulePolicy, null);
+    }
+
+    @ConcurrencyLimit(limit = 1, policy = ConcurrencyLimit.ThrottlePolicy.REJECT)
+    public CleanupStatus execute(SchedulePolicy schedulePolicy, @Nullable Duration retentionOverride) {
 
         if (schedulePolicy == SchedulePolicy.ENABLED_CLEANUP && !cleanupProperties.enabled()) {
             log.debug("Outbox cleanup skipped: disabled via configuration");
@@ -51,7 +59,12 @@ public class OutboxCleanupService {
             return new CleanupStatus.Skipped(SkipReason.DEBEZIUM_CONNECTOR_NOT_RUNNING);
         }
 
-        Instant cutoff = Instant.now(clock).minus(cleanupProperties.retention());
+        Duration effectiveRetention = Objects.requireNonNullElse(
+                retentionOverride,
+                cleanupProperties.retention()
+        );
+
+        Instant cutoff = Instant.now(clock).minus(effectiveRetention);
         var deletedTotal = deleteExpiredInBatches(cutoff, cleanupProperties.batchSize());
         if (deletedTotal > 0) {
             deleteCounter.increment(deletedTotal);

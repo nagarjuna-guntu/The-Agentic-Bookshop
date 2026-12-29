@@ -1,6 +1,7 @@
 package com.bookshop.catalog.outbox;
 
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -9,6 +10,7 @@ import java.util.List;
 @Component
 @Slf4j
 public class DebeziumStatusChecker {
+    private static final String RUNNING = "RUNNING";
     private final RestClient restClient;
     private final OutboxCleanupProperties properties;
 
@@ -19,24 +21,48 @@ public class DebeziumStatusChecker {
 
     public boolean isConnectorRunning() {
         try {
-            ConnectorStatus status = restClient.get()
+            ConnectorStatusResponse response = restClient.get()
                     .uri(properties.connectorStatusUrl())
                     .retrieve()
-                    .body(ConnectorStatus.class);
+                    .body(ConnectorStatusResponse.class);
 
-            if (status == null || status.connector() == null) {
+            if (response == null) {
+                log.warn("Kafka Connect returned empty status response for {}",
+                        properties.connectorStatusUrl());
                 return false;
             }
-            boolean connectorUp = "RUNNING".equalsIgnoreCase(status.connector().state());
-            boolean tasksUp = status.tasks() != null && status.tasks().stream()
-                    .allMatch(task -> "RUNNING".equalsIgnoreCase(task.state()));
 
-            return connectorUp && tasksUp;
+            var running = response.isHealthy();
+            if (!running) {
+                log.warn("Connector is not fully RUNNING: connector={}, tasks={}",
+                        response.connector(), response.tasks());
+            }
+            return running;
         } catch (Exception ex) {
             log.warn("Skipping outbox cleanup because Kafka Connect status check failed: {}", ex.getMessage());
             return false;
         }
     }
-    private record ConnectorStatus(ComponentState connector, List<ComponentState> tasks) {}
-    private record ComponentState(String state) {}
+
+    private record ConnectorStatusResponse(@Nullable ConnectorState connector,
+                                           @Nullable List<TaskState> tasks) {
+        boolean isHealthy() {
+            boolean connectorUp = connector != null && connector.isRunning();
+            boolean tasksUp = tasks != null && !tasks.isEmpty() && tasks.stream()
+                    .allMatch(TaskState::isRunning);
+            return connectorUp && tasksUp;
+        }
+    }
+
+    private record ConnectorState(@Nullable String state) {
+        boolean isRunning() {
+            return RUNNING.equalsIgnoreCase(state);
+        }
+    }
+
+    private record TaskState(int id, @Nullable String state) {
+        boolean isRunning() {
+            return RUNNING.equalsIgnoreCase(state);
+        }
+    }
 }

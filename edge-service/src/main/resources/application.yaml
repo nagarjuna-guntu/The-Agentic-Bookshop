@@ -11,11 +11,11 @@ spring.cloud.gateway.server.webflux:
     response-timeout: 5s # Global response timeout for fast REST routes (catalog, order)
   routes:
     - id: catalog-route
-      uri: ${CATALOG_SERVICE_URL:http://localhost:4001}/books
+      uri: ${CATALOG_SERVICE_URL:http://localhost:4001}
       predicates:
         - Path=/books/{*ISBN}
     - id: order-route
-      uri: ${ORDER_SERVICE_URL:http://localhost:4002}/orders
+      uri: ${ORDER_SERVICE_URL:http://localhost:4002}
       predicates:
         - Path=/orders/**
     - id: agent-route
