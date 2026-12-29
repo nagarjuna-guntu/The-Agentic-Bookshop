@@ -16,6 +16,11 @@ Each service is an independent Gradle project with its own wrapper; there is no 
 
 ## Architecture
 
+[![Download the architecture diagram as a PNG](architecture.png)](architecture.png)
+
+<details>
+<summary>Mermaid source</summary>
+
 ```mermaid
 flowchart LR
     User[User / Client] -->|HTTP :4000| Edge[Edge Service]
@@ -51,6 +56,8 @@ flowchart LR
     Order -.->|OTLP telemetry| LGTM
     Dispatch -.->|OTLP telemetry| LGTM
 ```
+
+</details>
 
 The edge service routes client requests to the catalog, order, and assistant services. For order summaries, it combines order and catalog information. The assistant uses Ollama for chat and calls the catalog and order MCP tools; an order requires a separate explicit confirmation.
 

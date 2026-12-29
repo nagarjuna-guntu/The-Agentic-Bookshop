@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1500" viewBox="0 0 2400 1500" role="img" aria-labelledby="title description">
+  <title id="title">The Agentic Bookshop architecture</title>
+  <desc id="description">Client requests enter through the edge service and reach the agent, catalog, and order services. PostgreSQL, Redis, Ollama, Debezium, Kafka, dispatch, and Grafana LGTM support the services and event flow.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#52647a" />
+    </marker>
+    <marker id="event-arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#b35c17" />
+    </marker>
+    <marker id="tool-arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
+      <path d="M1,1 L11,6 L1,11 Z" fill="#6846a5" />
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283e; }
+      .title { font-size: 46px; font-weight: 700; }
+      .subtitle { font-size: 22px; fill: #5a6c81; }
+      .section { font-size: 19px; font-weight: 700; letter-spacing: 1.5px; fill: #63748a; }
+      .node { fill: #ffffff; stroke: #cbd6e3; stroke-width: 2; }
+      .service { stroke: #8fb1d9; }
+      .gateway { stroke: #477db5; stroke-width: 3; }
+      .external { stroke: #9c8ac4; }
+      .data { stroke: #7eaa9b; }
+      .event { stroke: #d39a61; }
+      .observability { stroke: #92a0b0; }
+      .node-title { font-size: 25px; font-weight: 700; }
+      .node-subtitle { font-size: 18px; fill: #54677e; }
+      .node-detail { font-size: 16px; fill: #63748a; }
+      .label { font-size: 16px; font-weight: 600; fill: #43566d; }
+      .flow { fill: none; stroke: #52647a; stroke-width: 3; marker-end: url(#arrow); stroke-linecap: round; stroke-linejoin: round; }
+      .tool-flow { fill: none; stroke: #6846a5; stroke-width: 3; marker-end: url(#tool-arrow); stroke-linecap: round; stroke-linejoin: round; }
+      .event-flow { fill: none; stroke: #b35c17; stroke-width: 3; marker-end: url(#event-arrow); stroke-linecap: round; stroke-linejoin: round; }
+      .telemetry-flow { fill: none; stroke: #77889b; stroke-width: 3; stroke-dasharray: 8 8; stroke-linecap: round; }
+      .label-bg { fill: #f4f7fb; }
+      .service-band { fill: #edf4fb; stroke: #d5e2ef; stroke-width: 2; }
+      .infra-band { fill: #f0f5f3; stroke: #d8e5df; stroke-width: 2; }
+      .event-band { fill: #fbf5ee; stroke: #eddfcf; stroke-width: 2; }
+    </style>
+  </defs>
+
+  <rect width="2400" height="1500" fill="#f4f7fb" />
+  <text class="title" x="90" y="78">The Agentic Bookshop</text>
+  <text class="subtitle" x="90" y="119">Microservices, AI-assisted ordering, and event-driven dispatch</text>
+
+  <rect class="service-band" x="890" y="145" width="1480" height="480" rx="24" />
+  <text class="section" x="925" y="180">APPLICATION SERVICES</text>
+  <rect class="infra-band" x="80" y="660" width="2290" height="345" rx="24" />
+  <text class="section" x="115" y="695">DATA AND AI DEPENDENCIES</text>
+  <rect class="event-band" x="585" y="1040" width="1785" height="350" rx="24" />
+  <text class="section" x="620" y="1075">OUTBOX CDC AND ASYNCHRONOUS EVENTS</text>
+
+  <!-- Request and service relationships -->
+  <path class="flow" d="M350 350 H440" />
+  <path class="flow" d="M800 305 H920 V260 H1050" />
+  <path class="flow" d="M800 350 V485 H1700 V365" />
+  <path class="flow" d="M800 395 V535 H2160 V365" />
+  <path class="tool-flow" d="M1430 235 H1510" />
+  <path class="flow" d="M1970 300 H1890" />
+  <path class="tool-flow" d="M1240 365 V600 H2160 V365" />
+
+  <!-- Service persistence -->
+  <path class="flow" d="M1240 365 V735" />
+  <path class="flow" d="M1700 365 V735" />
+  <path class="flow" d="M2160 365 V735" />
+  <path class="flow" d="M1890 280 H1920 V935 H1890" />
+
+  <!-- Model dependencies -->
+  <path class="tool-flow" d="M1050 225 H950 V635 H620 V750" />
+  <path class="tool-flow" d="M1700 175 V135 H900 V720 H620 V750" />
+
+  <!-- Outbox feeds Debezium from the catalog and order databases -->
+  <path class="event-flow" d="M1510 790 H1440 V1090 H900 V1140" />
+  <path class="event-flow" d="M2350 790 H2375 V1110 H1000 V1140" />
+  <path class="event-flow" d="M1080 1230 H1190" />
+  <path class="event-flow" d="M1570 1200 H1760" />
+  <path class="event-flow" d="M1950 1320 V1350 H1380 V1320" />
+  <path class="event-flow" d="M1570 1230 H2390 V500 H2160 V365" />
+
+  <!-- Client and gateway -->
+  <rect class="node" x="90" y="285" width="260" height="130" rx="18" />
+  <text class="node-title" x="220" y="339" text-anchor="middle">User / Client</text>
+  <text class="node-subtitle" x="220" y="375" text-anchor="middle">Web or API client</text>
+
+  <rect class="node gateway" x="440" y="265" width="360" height="170" rx="18" />
+  <text class="node-title" x="620" y="320" text-anchor="middle">Edge Service</text>
+  <text class="node-subtitle" x="620" y="357" text-anchor="middle">HTTP gateway · :4000</text>
+  <text class="node-detail" x="620" y="391" text-anchor="middle">Routes APIs and composes order summaries</text>
+
+  <!-- Application services -->
+  <rect class="node service" x="1050" y="185" width="380" height="180" rx="18" />
+  <rect x="1050" y="185" width="380" height="12" rx="6" fill="#477db5" />
+  <text class="node-title" x="1090" y="239">Agent Service</text>
+  <text class="node-subtitle" x="1090" y="278">AI bookshop assistant · :4004</text>
+  <text class="node-detail" x="1090" y="314">Conversation state and explicit approval</text>
+  <text class="node-detail" x="1090" y="340">Uses catalog and order MCP tools</text>
+
+  <rect class="node service" x="1510" y="185" width="380" height="180" rx="18" />
+  <rect x="1510" y="185" width="380" height="12" rx="6" fill="#477db5" />
+  <text class="node-title" x="1550" y="239">Catalog Service</text>
+  <text class="node-subtitle" x="1550" y="278">Books and semantic search · :4001</text>
+  <text class="node-detail" x="1550" y="314">REST API and MCP book-search tool</text>
+  <text class="node-detail" x="1550" y="340">PostgreSQL / pgvector and Redis</text>
+
+  <rect class="node service" x="1970" y="185" width="380" height="180" rx="18" />
+  <rect x="1970" y="185" width="380" height="12" rx="6" fill="#477db5" />
+  <text class="node-title" x="2010" y="239">Order Service</text>
+  <text class="node-subtitle" x="2010" y="278">Order API and MCP tool · :4002</text>
+  <text class="node-detail" x="2010" y="314">Validates book details with catalog</text>
+  <text class="node-detail" x="2010" y="340">Persists orders and consumes dispatch events</text>
+
+  <!-- Data and model dependencies -->
+  <rect class="node external" x="440" y="750" width="360" height="145" rx="18" />
+  <text class="node-title" x="620" y="801" text-anchor="middle">Ollama</text>
+  <text class="node-subtitle" x="620" y="838" text-anchor="middle">Chat model and embeddings</text>
+  <text class="node-detail" x="620" y="868" text-anchor="middle">llama3.2 · nomic-embed-text-v2-moe</text>
+
+  <rect class="node data" x="1050" y="735" width="380" height="120" rx="18" />
+  <text class="node-title" x="1090" y="785">PostgreSQL</text>
+  <text class="node-subtitle" x="1090" y="819">Agent conversation state</text>
+
+  <rect class="node data" x="1510" y="735" width="380" height="120" rx="18" />
+  <text class="node-title" x="1550" y="785">PostgreSQL + pgvector</text>
+  <text class="node-subtitle" x="1550" y="819">Catalog data and outbox</text>
+
+  <rect class="node data" x="1970" y="735" width="380" height="120" rx="18" />
+  <text class="node-title" x="2010" y="785">PostgreSQL</text>
+  <text class="node-subtitle" x="2010" y="819">Orders and outbox</text>
+
+  <rect class="node data" x="1510" y="885" width="380" height="90" rx="18" />
+  <text class="node-title" x="1700" y="925" text-anchor="middle">Redis cache</text>
+  <text class="node-detail" x="1700" y="954" text-anchor="middle">Catalog service</text>
+
+  <!-- Event infrastructure -->
+  <rect class="node observability" x="90" y="1150" width="420" height="150" rx="18" />
+  <text class="node-title" x="130" y="1200">Grafana LGTM</text>
+  <text class="node-subtitle" x="130" y="1238">OpenTelemetry observability</text>
+  <text class="node-detail" x="130" y="1268">Logs · traces · metrics (OTLP)</text>
+  <path class="telemetry-flow" d="M130 1325 H470" />
+  <text class="node-detail" x="130" y="1360">All application services export telemetry</text>
+
+  <rect class="node event" x="720" y="1140" width="360" height="180" rx="18" />
+  <rect x="720" y="1140" width="360" height="12" rx="6" fill="#c7823d" />
+  <text class="node-title" x="760" y="1197">Debezium Connect</text>
+  <text class="node-subtitle" x="760" y="1235">Reads PostgreSQL outbox tables</text>
+  <text class="node-detail" x="760" y="1270">Catalog and order CDC connectors</text>
+
+  <rect class="node event" x="1190" y="1140" width="380" height="180" rx="18" />
+  <rect x="1190" y="1140" width="380" height="12" rx="6" fill="#c7823d" />
+  <text class="node-title" x="1230" y="1197">Apache Kafka</text>
+  <text class="node-subtitle" x="1230" y="1235">orders.accepted.v1</text>
+  <text class="node-detail" x="1230" y="1270">orders.dispatched.v1</text>
+
+  <rect class="node event" x="1760" y="1140" width="380" height="180" rx="18" />
+  <rect x="1760" y="1140" width="380" height="12" rx="6" fill="#c7823d" />
+  <text class="node-title" x="1800" y="1197">Dispatch Service</text>
+  <text class="node-subtitle" x="1800" y="1235">Consumes accepted orders · :4003</text>
+  <text class="node-detail" x="1800" y="1270">Simulates dispatch and publishes event</text>
+
+  <!-- Relationship labels -->
+  <g>
+    <rect class="label-bg" x="347" y="321" width="98" height="28" rx="8" />
+    <text class="label" x="396" y="341" text-anchor="middle">HTTP :4000</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="836" y="266" width="111" height="28" rx="8" />
+    <text class="label" x="891" y="286" text-anchor="middle">Assistant REST</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1110" y="466" width="116" height="28" rx="8" />
+    <text class="label" x="1168" y="486" text-anchor="middle">Catalog REST</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1500" y="516" width="204" height="28" rx="8" />
+    <text class="label" x="1602" y="536" text-anchor="middle">Order REST / summaries</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1421" y="199" width="101" height="27" rx="8" />
+    <text class="label" x="1471" y="219" text-anchor="middle">MCP search</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1888" y="307" width="88" height="27" rx="8" />
+    <text class="label" x="1932" y="327" text-anchor="middle">Book lookup</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1640" y="581" width="160" height="28" rx="8" />
+    <text class="label" x="1720" y="601" text-anchor="middle">MCP: place order</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="855" y="678" width="135" height="27" rx="8" />
+    <text class="label" x="922" y="698" text-anchor="middle">Chat model</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1170" y="145" width="168" height="27" rx="8" />
+    <text class="label" x="1254" y="165" text-anchor="middle">Catalog embeddings</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1330" y="1068" width="151" height="27" rx="8" />
+    <text class="label" x="1405" y="1088" text-anchor="middle">Outbox events</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1582" y="1158" width="153" height="27" rx="8" />
+    <text class="label" x="1658" y="1178" text-anchor="middle">orders.accepted</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="1550" y="1332" width="163" height="27" rx="8" />
+    <text class="label" x="1631" y="1352" text-anchor="middle">orders.dispatched</text>
+  </g>
+  <g>
+    <rect class="label-bg" x="2242" y="864" width="140" height="46" rx="8" />
+    <text class="label" x="2312" y="884" text-anchor="middle">Dispatched</text>
+    <text class="label" x="2312" y="902" text-anchor="middle">event to order</text>
+  </g>
+</svg>
