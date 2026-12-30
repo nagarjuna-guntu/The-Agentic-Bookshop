@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 @Service
@@ -53,14 +54,15 @@ public class BookSelectionService {
                 .toList();
     }
 
-    public String titleForIsbn(String sessionId, String isbn) {
+    public BookSelection findByIsbn(String sessionId, String isbn) {
         Assert.hasText(sessionId, "Session ID must not be blank.");
         Assert.hasText(isbn, "ISBN must not be blank.");
+
+        String requestedIsbn = isbn.strip();
         return selectionStore.findForSession(sessionId).stream()
-                .filter(selection -> selection.isbn().equals(isbn.strip()))
-                .map(BookSelection::title)
+                .filter(selection -> selection.isbn().equals(requestedIsbn))
                 .findFirst()
-                .orElse("Title unavailable");
+                .orElseThrow();
     }
 
     public void clear(String sessionId) {

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.Objects;
 
 @Component
 @Endpoint(id = "outbox-cleanup")
@@ -24,7 +25,9 @@ public class OutboxCleanupEndpoint {
     @WriteOperation
     public WebEndpointResponse<CleanupResponse> trigger(@Nullable SchedulePolicy policy, @Nullable String retention) {
 
-        SchedulePolicy resolvedPolicy = policy != null ? policy : SchedulePolicy.ENABLED_CLEANUP;
+        SchedulePolicy resolvedPolicy = Objects.requireNonNullElse(
+                policy,
+                SchedulePolicy.ENABLED_CLEANUP);
 
         return switch (parseRetention(retention)) {
             case RetentionInput.Default() -> executeCleanup(resolvedPolicy, null);
@@ -42,12 +45,10 @@ public class OutboxCleanupEndpoint {
             return switch (status) {
                 case CleanupStatus.Completed(int deleted, Instant cutoff) -> new WebEndpointResponse<>(
                         new CleanupResponse("COMPLETED", deleted, cutoff, null),
-                        WebEndpointResponse.STATUS_OK
-                );
+                        WebEndpointResponse.STATUS_OK);
                 case CleanupStatus.Skipped(SkipReason reason) -> new WebEndpointResponse<>(
                         new CleanupResponse("SKIPPED", null, null, reason.description()),
-                        HttpStatus.CONFLICT.value()
-                );
+                        HttpStatus.CONFLICT.value());
             };
         } catch (InvocationRejectedException e) {
             return new WebEndpointResponse<>(

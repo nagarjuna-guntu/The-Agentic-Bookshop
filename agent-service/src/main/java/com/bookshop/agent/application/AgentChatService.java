@@ -87,11 +87,15 @@ public class AgentChatService {
 
     private AgentResponse awaitingConfirmation(String sessionId) {
         OrderApprovalService.PendingOrder pending = orderApprovals.pendingOrder(sessionId);
+        Double unitPrice = pending.unitPrice();
+        Double lineTotal = unitPrice == null ? null : unitPrice * pending.quantity();
         return new OrderConfirmationResponse(
                 UUID.fromString(sessionId),
                 "Review the order details and approve or decline.",
-                new PendingOrderDetails(
-                        pending.title(), pending.isbn(), pending.quantity()));
+                new OrderPreview(
+                        pending.title(), pending.isbn(),
+                        pending.quantity(), unitPrice, lineTotal)
+        );
     }
 
     private boolean hasNewChoices(List<BookChoice> previousChoices, List<BookChoice> currentChoices) {

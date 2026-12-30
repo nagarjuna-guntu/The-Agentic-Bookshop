@@ -21,23 +21,25 @@ public class DebeziumStatusChecker {
 
     public boolean isConnectorRunning() {
         try {
-            ConnectorStatusResponse response = restClient.get()
+            ConnectorStatusResponse connectorResponse = restClient.get()
                     .uri(properties.connectorStatusUrl())
                     .retrieve()
                     .body(ConnectorStatusResponse.class);
 
-            if (response == null) {
-                log.warn("Kafka Connect returned empty status response for {}",
-                        properties.connectorStatusUrl());
-                return false;
-            }
-
-            var running = response.isHealthy();
-            if (!running) {
-                log.warn("Connector is not fully RUNNING: connector={}, tasks={}",
-                        response.connector(), response.tasks());
-            }
-            return running;
+            log.info("Debezium Connector Response - [{}]", connectorResponse);
+            return switch (connectorResponse) {
+                case null -> {
+                    log.warn("Kafka Connect returned empty status response for {}",
+                            properties.connectorStatusUrl());
+                    yield false;
+                }
+                case ConnectorStatusResponse response when response.isHealthy() -> true;
+                case ConnectorStatusResponse _ -> {
+                    log.warn("Connector is not fully RUNNING: connector={}, tasks={}",
+                            connectorResponse.connector(), connectorResponse.tasks());
+                    yield false;
+                }
+            };
         } catch (Exception ex) {
             log.warn("Skipping outbox cleanup because Kafka Connect status check failed: {}", ex.getMessage());
             return false;

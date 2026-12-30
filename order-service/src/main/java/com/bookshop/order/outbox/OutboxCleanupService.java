@@ -61,8 +61,7 @@ public class OutboxCleanupService {
 
         Duration effectiveRetention = Objects.requireNonNullElse(
                 retentionOverride,
-                cleanupProperties.retention()
-        );
+                cleanupProperties.retention());
 
         Instant cutoff = Instant.now(clock).minus(effectiveRetention);
         var deletedTotal = deleteExpiredInBatches(cutoff, cleanupProperties.batchSize());
@@ -70,7 +69,6 @@ public class OutboxCleanupService {
             deleteCounter.increment(deletedTotal);
             log.info("Deleted {} expired outbox_event rows older than {}", deletedTotal, cutoff);
         }
-
         return new CleanupStatus.Completed(deletedTotal, cutoff);
     }
 

@@ -25,8 +25,11 @@ public class OrderApprovalService {
         orderSubmissions.createPendingOrderSubmission(sessionId, pendingCall.toolCallKey(),
                 pendingCall.isbn(), pendingCall.quantity());
 
-        String title = bookSelections.titleForIsbn(sessionId, pendingCall.isbn());
-        return new PendingOrder(pendingCall.toolName(), title, pendingCall.isbn(), pendingCall.quantity());
+        var selectedBook = bookSelections.findByIsbn(sessionId, pendingCall.isbn());
+        return new PendingOrder(
+                pendingCall.toolName(), selectedBook.title(),
+                pendingCall.isbn(), pendingCall.quantity(),
+                selectedBook.price());
     }
 
     public ChatResponse decide(String sessionId, boolean approved) {
@@ -43,6 +46,6 @@ public class OrderApprovalService {
         return response;
     }
 
-    public record PendingOrder(String toolName, String title, String isbn, int quantity) {
+    public record PendingOrder(String toolName, String title, String isbn, int quantity, Double unitPrice) {
     }
 }

@@ -5,6 +5,6 @@ import java.util.UUID;
 public record OrderConfirmationResponse(
         UUID conversationId,
         String assistantMessage,
-        PendingOrderDetails pendingOrder
+        OrderPreview orderPreview
 ) implements AgentResponse {
 }

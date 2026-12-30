@@ -1,6 +1,7 @@
 package com.bookshop.order.outbox;
 
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -8,6 +9,7 @@ import org.springframework.web.client.RestClient;
 import java.util.List;
 
 @Component
+@NullMarked
 @Slf4j
 public class DebeziumStatusChecker {
     private static final String RUNNING = "RUNNING";
@@ -21,23 +23,24 @@ public class DebeziumStatusChecker {
 
     public boolean isConnectorRunning() {
         try {
-            ConnectorStatusResponse response = restClient.get()
+            ConnectorStatusResponse connectorResponse = restClient.get()
                     .uri(properties.connectorStatusUrl())
                     .retrieve()
                     .body(ConnectorStatusResponse.class);
 
-            if (response == null) {
-                log.warn("Kafka Connect returned empty status response for {}",
-                        properties.connectorStatusUrl());
-                return false;
-            }
-
-            var running = response.isHealthy();
-            if (!running) {
-                log.warn("Connector is not fully RUNNING: connector={}, tasks={}",
-                        response.connector(), response.tasks());
-            }
-            return running;
+            return switch (connectorResponse) {
+                case null -> {
+                    log.warn("Kafka Connect returned empty status response for {}",
+                            properties.connectorStatusUrl());
+                    yield false;
+                }
+                case ConnectorStatusResponse response when response.isHealthy() -> true;
+                case ConnectorStatusResponse _ -> {
+                    log.warn("Connector is not fully RUNNING: connector={}, tasks={}",
+                            connectorResponse.connector(), connectorResponse.tasks());
+                    yield false;
+                }
+            };
         } catch (Exception ex) {
             log.warn("Skipping outbox cleanup because Kafka Connect status check failed: {}", ex.getMessage());
             return false;
